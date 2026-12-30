@@ -159,8 +159,8 @@ function seed(){
     const weekend=[0,6].includes(date.getDay());
     const base=420000+(weekend?150000:0)+rnd()*260000;
     const batches=2+Math.floor(rnd()*2);
-    for(let b=0;b<batches;b++) tx.push({date:date.toISOString().slice(0,10),type:"sale",amount:Math.round(base/batches/500)*500,note:saleNotes[Math.floor(rnd()*saleNotes.length)]});
-    if(rnd()<0.75) tx.push({date:date.toISOString().slice(0,10),type:"expense",amount:Math.round((180000+rnd()*320000)/500)*500,note:expNotes[Math.floor(rnd()*expNotes.length)]});
+    for(let b=0;b<batches;b++) tx.push({date:date.toISOString().slice(0,10),type:"sale",amount:Math.round(base/batches*(0.7+rnd()*0.6)/500)*500,note:saleNotes[Math.floor(rnd()*saleNotes.length)]});
+    if(rnd()<0.9) tx.push({date:date.toISOString().slice(0,10),type:"expense",amount:Math.round((280000+rnd()*380000)/500)*500,note:expNotes[Math.floor(rnd()*expNotes.length)]});
     if(rnd()<0.45){const amt=Math.round((20000+rnd()*80000)/500)*500;const who=names[Math.floor(rnd()*names.length)];
       tx.push({date:date.toISOString().slice(0,10),type:"bon",amount:amt,note:"Bon — "+who});
       if(rnd()<0.85 && d>2){const pd=new Date(date.getTime()+(1+Math.floor(rnd()*3))*dayMs);

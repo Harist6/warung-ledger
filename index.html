@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WarungLedger — Cashflow & Credit Readiness for Micro Shops</title>
+<meta name="description" content="Offline-first cash book for Indonesian warung and micro shops: daily cashflow, customer credit (bon) tracking, low-stock alerts, and a transparent credit-readiness score computed from real transactions.">
+<style>
+:root{--bg:#0b1220;--panel:#111a2e;--panel2:#16223c;--line:#22335a;--text:#e8eefc;--muted:#93a5c9;--accent:#2dd4bf;--accent2:#38bdf8;--warn:#fbbf24;--bad:#f87171;--good:#34d399;--radius:16px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1100px 500px at 80% -10%,#14305c 0%,var(--bg) 55%);color:var(--text);min-height:100vh}
+a{color:var(--accent2)}
+.wrap{max-width:1180px;margin:0 auto;padding:24px 18px 60px}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;margin-bottom:8px}
+.logo{display:flex;gap:12px;align-items:center}
+.logo-mark{width:44px;height:44px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;font-weight:800;color:#06202a;font-size:20px}
+h1{font-size:26px;letter-spacing:-.02em}
+.tagline{color:var(--muted);font-size:14px;margin-top:2px}
+.badge{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:5px 11px;color:var(--muted);background:rgba(255,255,255,.03)}
+.hero{margin:18px 0 22px;padding:22px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(120deg,rgba(45,212,191,.10),rgba(56,189,248,.06))}
+.hero h2{font-size:21px;margin-bottom:6px}
+.hero p{color:var(--muted);font-size:14.5px;line-height:1.55;max-width:860px}
+.grid{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.kpi .label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.kpi .value{font-size:27px;font-weight:750;margin:6px 0 2px;letter-spacing:-.02em}
+.kpi .sub{font-size:12.5px;color:var(--muted)}
+.pos{color:var(--good)} .neg{color:var(--bad)} .warn{color:var(--warn)}
+.cols{grid-template-columns:1.7fr 1fr;align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:1fr}}
+.card h3{font-size:16px;margin-bottom:4px}
+.card .hint{font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.5}
+canvas{width:100%;height:230px;display:block}
+form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:12px;color:var(--muted);display:block;margin-bottom:5px}
+input,select{width:100%;padding:10px 11px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:14px}
+input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px}
+.full{grid-column:1/-1}
+button{cursor:pointer;border:none;border-radius:10px;padding:11px 16px;font-weight:650;font-size:14px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#05222b}
+button.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+button:active{transform:translateY(1px)}
+.score-wrap{display:flex;gap:18px;align-items:center}
+.gauge{position:relative;width:132px;height:132px;flex:none}
+.gauge svg{transform:rotate(-90deg)}
+.gauge .num{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.gauge .num b{font-size:34px;display:block;line-height:1}
+.gauge .num span{font-size:11px;color:var(--muted)}
+.factor{margin:10px 0}
+.factor .row{display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px}
+.factor .row span{color:var(--muted)}
+.bar{height:8px;border-radius:99px;background:var(--panel2);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:9px 6px;border-bottom:1px solid rgba(34,51,90,.55)}
+.pill{font-size:11px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap}
+.pill.sale{color:var(--good)} .pill.expense{color:var(--bad)} .pill.bon{color:var(--warn)} .pill.payment{color:var(--accent2)}
+.stock-item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid rgba(34,51,90,.55);font-size:13.5px}
+.stock-item small{color:var(--muted);display:block}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%) translateY(80px);background:#0f2b26;border:1px solid var(--accent);color:var(--text);padding:12px 18px;border-radius:12px;font-size:14px;transition:transform .3s;z-index:9}
+.toast.show{transform:translateX(-50%) translateY(0)}
+footer{margin-top:26px;color:var(--muted);font-size:12.5px;line-height:1.6}
+.method{font-size:13px;color:var(--muted);line-height:1.65}
+.method b{color:var(--text)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="logo"><div class="logo-mark">W</div>
+    <div><h1>WarungLedger</h1><div class="tagline">Cashflow &amp; credit readiness for Indonesia's micro shops</div></div>
+  </div>
+  <span class="badge">FinTech track · Offline-first · No account, no card</span>
+</header>
+
+<section class="hero">
+  <h2>64 million micro businesses. Almost none have financial records a lender can read.</h2>
+  <p>Indonesian <em>warung</em> (neighbourhood kiosks) run on cash and memory: sales in a notebook, customer credit (<em>bon</em>) in the owner's head. When they apply for a small loan, they look invisible — no records, no score, no credit. WarungLedger turns a 10-second daily habit into a lender-readable cashflow history and a transparent credit-readiness score, computed on the phone, offline, from the shop's own transactions.</p>
+</section>
+
+<div class="grid kpis" id="kpis"></div>
+
+<div class="grid cols">
+  <div style="display:grid;gap:16px">
+    <section class="card">
+      <h3>Cashflow — last 14 days</h3>
+      <p class="hint">Daily sales vs. expenses from the shop's own records. Seeded with 30 days of realistic demo data for “Warung Bu Sari, Losari” — add your own entries and every number, chart and score recomputes instantly.</p>
+      <canvas id="chart" width="900" height="300"></canvas>
+    </section>
+
+    <section class="card">
+      <h3>Recent transactions</h3>
+      <p class="hint">Sales, expenses, customer credit (<em>bon</em>) and repayments — the raw material lenders never see.</p>
+      <div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Type</th><th>Note</th><th style="text-align:right">Amount</th></tr></thead><tbody id="txBody"></tbody></table></div>
+    </section>
+
+    <section class="card">
+      <h3>How the score works — no black box</h3>
+      <p class="method">The credit-readiness score (0–100) is a published formula over the shop's own records: <b>recording consistency</b> (share of days with entries, 30 pts), <b>cashflow margin</b> (net ÷ sales, 25 pts), <b>bon repayment rate</b> (repaid ÷ issued, 25 pts) and <b>revenue stability</b> (1 − coefficient of variation of daily sales, 20 pts). A shop owner can see exactly which habit moves the score — and a lender can audit every input. This is a readiness indicator, not a lending decision.</p>
+    </section>
+  </div>
+
+  <div style="display:grid;gap:16px">
+    <section class="card">
+      <h3>Credit-readiness score</h3>
+      <p class="hint">Computed live from the records below.</p>
+      <div class="score-wrap">
+        <div class="gauge">
+          <svg width="132" height="132"><circle cx="66" cy="66" r="56" fill="none" stroke="#16223c" stroke-width="12"/><circle id="gaugeArc" cx="66" cy="66" r="56" fill="none" stroke="url(#g)" stroke-width="12" stroke-linecap="round" stroke-dasharray="351.8" stroke-dashoffset="351.8"/><defs><linearGradient id="g"><stop offset="0%" stop-color="#2dd4bf"/><stop offset="100%" stop-color="#38bdf8"/></linearGradient></defs></svg>
+          <div class="num"><div><b id="scoreNum">–</b><span id="scoreBand">of 100</span></div></div>
+        </div>
+        <div style="flex:1" id="factors"></div>
+      </div>
+      <div class="actions">
+        <button class="secondary" id="btnWhats">Copy WhatsApp summary</button>
+        <button class="secondary" id="btnCsv">Export CSV</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Record in 10 seconds</h3>
+      <p class="hint">One entry per sale batch, expense, bon or repayment. Stored only on this device (localStorage) — works with zero signal.</p>
+      <form id="txForm">
+        <div><label for="fType">Type</label><select id="fType"><option value="sale">Sale</option><option value="expense">Expense</option><option value="bon">Bon (customer credit)</option><option value="payment">Bon repayment</option></select></div>
+        <div><label for="fAmount">Amount (Rp)</label><input id="fAmount" type="number" min="1" step="500" placeholder="150000" required></div>
+        <div class="full"><label for="fNote">Note</label><input id="fNote" type="text" placeholder="e.g. Morning sales — rice, eggs, coffee" maxlength="80"></div>
+        <button class="full" type="submit">Add entry</button>
+      </form>
+    </section>
+
+    <section class="card">
+      <h3>Stock watch</h3>
+      <p class="hint">Fast movers running low — restock before the shelf, and the day's sales, go empty.</p>
+      <div id="stockList"></div>
+    </section>
+  </div>
+</div>
+
+<footer>WarungLedger — built for BeyondTomorrow Summit Chapter 02 (FinTech track). Demo data is illustrative; your entries never leave this browser. Formula and source are open in the GitHub repository.</footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const KEY="warungledger.v1";
+const rp=n=>"Rp "+Math.round(n).toLocaleString("id-ID");
+const dayMs=864e5;
+function seed(){
+  // Deterministic 30-day history for a small warung (illustrative demo data).
+  let s=42; const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648};
+  const tx=[]; const today=new Date(); today.setHours(12,0,0,0);
+  const saleNotes=["Morning sales — rice, eggs, instant noodles","Afternoon sales — coffee, sugar, snacks","Evening sales — cooking oil, gas refill","Sales — cigarettes, drinks, bread","Sales — soap, detergent, shampoo"];
+  const expNotes=["Restock — distributor","Gas 3kg × 5","Transport to market","Electricity token","Restock — eggs & rice"];
+  const names=["Pak Dedi","Bu Ani","Mas Rudi","Bu Tini","Pak Haji Umar","Mbak Sari"];
+  for(let d=29;d>=0;d--){
+    const date=new Date(today.getTime()-d*dayMs);
+    const weekend=[0,6].includes(date.getDay());
+    const base=420000+(weekend?150000:0)+rnd()*260000;
+    const batches=2+Math.floor(rnd()*2);
+    for(let b=0;b<batches;b++) tx.push({date:date.toISOString().slice(0,10),type:"sale",amount:Math.round(base/batches/500)*500,note:saleNotes[Math.floor(rnd()*saleNotes.length)]});
+    if(rnd()<0.75) tx.push({date:date.toISOString().slice(0,10),type:"expense",amount:Math.round((180000+rnd()*320000)/500)*500,note:expNotes[Math.floor(rnd()*expNotes.length)]});
+    if(rnd()<0.45){const amt=Math.round((20000+rnd()*80000)/500)*500;const who=names[Math.floor(rnd()*names.length)];
+      tx.push({date:date.toISOString().slice(0,10),type:"bon",amount:amt,note:"Bon — "+who});
+      if(rnd()<0.85 && d>2){const pd=new Date(date.getTime()+(1+Math.floor(rnd()*3))*dayMs);
+        tx.push({date:pd.toISOString().slice(0,10),type:"payment",amount:amt,note:"Bon repaid — "+who});}}
+  }
+  tx.sort((a,b)=>a.date<b.date?-1:1);
+  return {tx,stock:[
+    {name:"Rice 5kg",left:6,unit:"bags",par:15},{name:"Cooking oil 1L",left:9,unit:"bottles",par:24},
+    {name:"Eggs",left:4,unit:"trays",par:10},{name:"Instant noodles",left:38,unit:"pcs",par:60},
+    {name:"Sugar 1kg",left:12,unit:"packs",par:20},{name:"Coffee sachets",left:55,unit:"pcs",par:80}]};
+}
+let state;
+try{state=JSON.parse(localStorage.getItem(KEY))||seed()}catch(e){state=seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+save();
+
+function compute(){
+  const tx=state.tx;
+  const sum=(t,list)=>list.filter(x=>x.type===t).reduce((a,x)=>a+x.amount,0);
+  const sales=sum("sale",tx),expenses=sum("expense",tx),bon=sum("bon",tx),paid=sum("payment",tx);
+  const days=[...new Set(tx.map(x=>x.date))].sort();
+  const span=days.length?Math.round((new Date(days[days.length-1])-new Date(days[0]))/dayMs)+1:0;
+  const dailySales=days.map(d=>sum("sale",tx.filter(x=>x.date===d))).filter(v=>v>0);
+  const mean=dailySales.reduce((a,b)=>a+b,0)/(dailySales.length||1);
+  const sd=Math.sqrt(dailySales.reduce((a,b)=>a+(b-mean)**2,0)/(dailySales.length||1));
+  const consistency=span?Math.min(1,days.length/span):0;
+  const margin=sales?Math.max(0,Math.min(1,(sales-expenses)/sales/0.45)):0;
+  const repay=bon?Math.min(1,paid/bon):1;
+  const stability=Math.max(0,Math.min(1,1-(mean?sd/mean:1)));
+  const factors=[
+    {name:"Recording consistency",pts:consistency*30,max:30,detail:days.length+" of "+span+" days recorded"},
+    {name:"Cashflow margin",pts:margin*25,max:25,detail:Math.round((sales?(sales-expenses)/sales:0)*100)+"% net margin"},
+    {name:"Bon repayment rate",pts:repay*25,max:25,detail:Math.round(repay*100)+"% of customer credit repaid"},
+    {name:"Revenue stability",pts:stability*20,max:20,detail:"daily sales vary ±"+Math.round((mean?sd/mean:0)*100)+"%"}];
+  const score=Math.round(factors.reduce((a,f)=>a+f.pts,0));
+  const todayStr=new Date().toISOString().slice(0,10);
+  const todayTx=tx.filter(x=>x.date===todayStr);
+  return {sales,expenses,bon,paid,net:sales-expenses,outstanding:bon-paid,score,factors,
+    todaySales:sum("sale",todayTx),todayExp:sum("expense",todayTx),days:days.length};
+}
+function band(s){return s>=75?"Lender-ready":s>=55?"Building record":s>=35?"Early record":"Just started"}
+function render(){
+  const c=compute();
+  document.getElementById("kpis").innerHTML=[
+    ["Sales today",rp(c.todaySales),"expenses "+rp(c.todayExp),""],
+    ["Net cashflow (30d)",rp(c.net),c.net>=0?"positive — shop is cash-generative":"negative — check restock timing",c.net>=0?"pos":"neg"],
+    ["Bon outstanding",rp(c.outstanding),"customer credit not yet repaid",c.outstanding>300000?"warn":""],
+    ["Days of record",c.days+" days","the history a lender can audit",""]
+  ].map(k=>`<div class="card kpi"><div class="label">${k[0]}</div><div class="value ${k[3]}">${k[1]}</div><div class="sub">${k[2]}</div></div>`).join("");
+  document.getElementById("scoreNum").textContent=c.score;
+  document.getElementById("scoreBand").textContent=band(c.score);
+  document.getElementById("gaugeArc").style.strokeDashoffset=(351.8*(1-c.score/100)).toFixed(1);
+  document.getElementById("factors").innerHTML=c.factors.map(f=>
+    `<div class="factor"><div class="row"><b>${f.name}</b><span>${f.pts.toFixed(1)} / ${f.max}</span></div><div class="bar"><i style="width:${f.pts/f.max*100}%"></i></div><div class="row"><span>${f.detail}</span></div></div>`).join("");
+  const label={sale:"Sale",expense:"Expense",bon:"Bon",payment:"Repaid"};
+  document.getElementById("txBody").innerHTML=[...state.tx].slice(-12).reverse().map(x=>
+    `<tr><td>${x.date}</td><td><span class="pill ${x.type}">${label[x.type]}</span></td><td>${x.note.replace(/</g,"&lt;")}</td><td style="text-align:right">${rp(x.amount)}</td></tr>`).join("");
+  document.getElementById("stockList").innerHTML=state.stock.map(s=>{
+    const low=s.left<=s.par*0.4;
+    return `<div class="stock-item"><div>${s.name}<small>par level ${s.par} ${s.unit}</small></div><b class="${low?"warn":""}">${s.left} ${s.unit}${low?" · restock":""}</b></div>`}).join("");
+  drawChart();
+}
+function drawChart(){
+  const cv=document.getElementById("chart"),ctx=cv.getContext("2d");
+  const W=cv.width,H=cv.height,pad=44;ctx.clearRect(0,0,W,H);
+  const days=[];const today=new Date();
+  for(let d=13;d>=0;d--){const dt=new Date(today.getTime()-d*dayMs);days.push(dt.toISOString().slice(0,10))}
+  const val=(date,type)=>state.tx.filter(x=>x.date===date&&x.type===type).reduce((a,x)=>a+x.amount,0);
+  const sales=days.map(d=>val(d,"sale")),exps=days.map(d=>val(d,"expense"));
+  const max=Math.max(...sales,...exps,1)*1.15;
+  const bw=(W-pad*2)/14;
+  ctx.strokeStyle="#22335a";ctx.fillStyle="#93a5c9";ctx.font="20px system-ui";
+  for(let i=0;i<=3;i++){const y=H-34-(H-70)*i/3;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(W-pad,y);ctx.stroke();
+    ctx.fillText(Math.round(max*i/3/1000)+"k",6,y+6)}
+  days.forEach((d,i)=>{
+    const x=pad+i*bw;
+    const sh=(H-70)*sales[i]/max,eh=(H-70)*exps[i]/max;
+    ctx.fillStyle="#2dd4bf";ctx.fillRect(x+4,H-34-sh,bw/2-6,sh);
+    ctx.fillStyle="#f87171";ctx.fillRect(x+bw/2+2,H-34-eh,bw/2-6,eh);
+    if(i%2===0)ctx.fillStyle="#93a5c9",ctx.fillText(d.slice(5),x+2,H-10);
+  });
+  ctx.fillStyle="#2dd4bf";ctx.fillRect(pad,8,16,16);ctx.fillStyle="#e8eefc";ctx.fillText("Sales",pad+24,22);
+  ctx.fillStyle="#f87171";ctx.fillRect(pad+110,8,16,16);ctx.fillStyle="#e8eefc";ctx.fillText("Expenses",pad+134,22);
+}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600)}
+document.getElementById("txForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const amount=Number(document.getElementById("fAmount").value);
+  if(!amount||amount<=0)return;
+  state.tx.push({date:new Date().toISOString().slice(0,10),type:document.getElementById("fType").value,
+    amount,note:document.getElementById("fNote").value.trim()||"Entry"});
+  state.tx.sort((a,b)=>a.date<b.date?-1:1);save();render();
+  e.target.reset();toast("Entry saved on this device — score recomputed.");
+});
+document.getElementById("btnCsv").addEventListener("click",()=>{
+  const csv="date,type,amount_idr,note\n"+state.tx.map(x=>[x.date,x.type,x.amount,'"'+x.note.replace(/"/g,'""')+'"'].join(",")).join("\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download="warungledger.csv";a.click();
+  toast("CSV exported — the record a lender can audit.");
+});
+document.getElementById("btnWhats").addEventListener("click",async()=>{
+  const c=compute();
+  const text=`WarungLedger summary\nSales today: ${rp(c.todaySales)}\nNet cashflow (30d): ${rp(c.net)}\nBon outstanding: ${rp(c.outstanding)}\nCredit-readiness score: ${c.score}/100 (${band(c.score)})`;
+  try{await navigator.clipboard.writeText(text);toast("WhatsApp summary copied — paste it to your lender or cooperative.")}
+  catch(e){toast(text)}
+});
+render();
+</script>
+</body>
+</html>
